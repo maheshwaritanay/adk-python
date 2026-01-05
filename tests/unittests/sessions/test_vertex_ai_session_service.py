@@ -460,11 +460,10 @@ async def test_initialize_with_project_location_and_api_key_error():
 @pytest.mark.parametrize('agent_engine_id', [None, '123'])
 async def test_get_empty_session(agent_engine_id):
   session_service = mock_vertex_ai_session_service(agent_engine_id)
-  with pytest.raises(api_core_exceptions.NotFound) as excinfo:
-    await session_service.get_session(
-        app_name='123', user_id='user', session_id='0'
-    )
-  assert str(excinfo.value) == '404 Session not found: 0'
+  session = await session_service.get_session(
+      app_name='123', user_id='user', session_id='0'
+  )
+  assert session is None
 
 
 @pytest.mark.asyncio
@@ -494,11 +493,12 @@ async def test_get_and_delete_session():
   await session_service.delete_session(
       app_name='123', user_id='user', session_id='1'
   )
-  with pytest.raises(api_core_exceptions.NotFound) as excinfo:
-    await session_service.get_session(
-        app_name='123', user_id='user', session_id='1'
-    )
-  assert str(excinfo.value) == '404 Session not found: 1'
+  assert (
+      await session_service.get_session(
+          app_name='123', user_id='user', session_id='1'
+      )
+      is None
+  )
 
 
 @pytest.mark.asyncio
@@ -634,13 +634,11 @@ async def test_create_session():
 async def test_create_session_with_custom_session_id():
   session_service = mock_vertex_ai_session_service()
 
-  with pytest.raises(ValueError) as excinfo:
-    await session_service.create_session(
-        app_name='123', user_id='user', session_id='1'
-    )
-  assert str(excinfo.value) == (
-      'User-provided Session id is not supported for VertexAISessionService.'
+  # Should not raise ValueError, but ignore the ID and return a new one (mock always returns '4')
+  session = await session_service.create_session(
+      app_name='123', user_id='user', session_id='1'
   )
+  assert session.id == '4'
 
 
 @pytest.mark.asyncio

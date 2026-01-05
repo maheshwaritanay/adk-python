@@ -23,6 +23,7 @@ from typing import Optional
 from typing import TYPE_CHECKING
 from typing import Union
 
+from google.api_core import exceptions as api_exceptions
 from google.genai import types
 from typing_extensions import override
 
@@ -101,9 +102,9 @@ class VertexAiSessionService(BaseSessionService):
     """
 
     if session_id:
-      raise ValueError(
+      logger.warning(
           'User-provided Session id is not supported for'
-          ' VertexAISessionService.'
+          ' VertexAISessionService. The provided session_id will be ignored.'
       )
 
     reasoning_engine_id = self._get_reasoning_engine_id(app_name)
@@ -142,26 +143,29 @@ class VertexAiSessionService(BaseSessionService):
     session_resource_name = (
         f'reasoningEngines/{reasoning_engine_id}/sessions/{session_id}'
     )
-    async with self._get_api_client() as api_client:
-      # Get session resource and events in parallel.
-      list_events_kwargs = {}
-      if config and not config.num_recent_events and config.after_timestamp:
-        # Filter events based on timestamp.
-        list_events_kwargs['config'] = {
-            'filter': 'timestamp>="{}"'.format(
-                datetime.datetime.fromtimestamp(
-                    config.after_timestamp, tz=datetime.timezone.utc
-                ).isoformat()
-            )
-        }
+    try:
+      async with self._get_api_client() as api_client:
+        # Get session resource and events in parallel.
+        list_events_kwargs = {}
+        if config and not config.num_recent_events and config.after_timestamp:
+          # Filter events based on timestamp.
+          list_events_kwargs['config'] = {
+              'filter': 'timestamp>="{}"'.format(
+                  datetime.datetime.fromtimestamp(
+                      config.after_timestamp, tz=datetime.timezone.utc
+                  ).isoformat()
+              )
+          }
 
-      get_session_response, events_iterator = await asyncio.gather(
-          api_client.agent_engines.sessions.get(name=session_resource_name),
-          api_client.agent_engines.sessions.events.list(
-              name=session_resource_name,
-              **list_events_kwargs,
-          ),
-      )
+        get_session_response, events_iterator = await asyncio.gather(
+            api_client.agent_engines.sessions.get(name=session_resource_name),
+            api_client.agent_engines.sessions.events.list(
+                name=session_resource_name,
+                **list_events_kwargs,
+            ),
+        )
+    except api_exceptions.NotFound:
+      return None
 
     if get_session_response.user_id != user_id:
       raise ValueError(
