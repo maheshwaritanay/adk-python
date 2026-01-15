@@ -883,20 +883,24 @@ def to_agent_engine(
           ' or "app".'
       )
       return
-    with open(adk_app_file, 'w', encoding='utf-8') as f:
-      f.write(
-          _AGENT_ENGINE_APP_TEMPLATE.format(
-              app_name=app_name,
-              trace_to_cloud_option=trace_to_cloud,
-              is_config_agent=is_config_agent,
-              temp_folder=temp_folder,
-              agent_folder=agent_folder,
-              adk_app_object=adk_app_object,
-              adk_app_type=adk_app_type,
-              express_mode=api_key is not None,
-          )
-      )
-    click.echo(f'Created {adk_app_file}')
+
+    if os.path.exists(adk_app_file):
+      click.echo(f'Using existing {adk_app}.py from agent source.')
+    else:
+      with open(adk_app_file, 'w', encoding='utf-8') as f:
+        f.write(
+            _AGENT_ENGINE_APP_TEMPLATE.format(
+                app_name=app_name,
+                trace_to_cloud_option=trace_to_cloud,
+                is_config_agent=is_config_agent,
+                temp_folder=temp_folder,
+                agent_folder=agent_folder,
+                adk_app_object=adk_app_object,
+                adk_app_type=adk_app_type,
+                express_mode=api_key is not None,
+            )
+        )
+      click.echo(f'Created {adk_app_file}')
     click.echo('Files and dependencies resolved')
     if absolutize_imports:
       click.echo(

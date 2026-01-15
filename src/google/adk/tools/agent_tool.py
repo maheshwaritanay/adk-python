@@ -153,7 +153,7 @@ class AgentTool(BaseTool):
         agent=self.agent,
         artifact_service=ForwardingArtifactService(tool_context),
         session_service=InMemorySessionService(),
-        memory_service=InMemoryMemoryService(),
+        memory_service=invocation_context.memory_service,
         credential_service=tool_context._invocation_context.credential_service,
         plugins=plugins,
     )
